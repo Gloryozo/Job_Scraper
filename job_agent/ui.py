@@ -91,7 +91,7 @@ PAGE = """<!doctype html>
         <thead><tr>
           <th>First Seen</th><th>Posted</th><th>Source</th><th>Title</th><th>Company</th>
           <th>Location</th><th>Eligibility</th><th>Type</th><th>Salary</th><th>Tags</th>
-          <th>Link</th><th>Status</th><th>Notes</th><th>Application End Date</th>
+          <th>Link</th><th>Status</th><th>Notes</th><th>Application End Date</th><th>Listing Expiry</th>
         </tr></thead>
         <tbody id="jobs"></tbody>
       </table>
@@ -206,6 +206,7 @@ PAGE = """<!doctype html>
       notesCell.append(notes, save);
       row.append(notesCell);
       addCell(row, job.application_end_date);
+      addCell(row, job.listing_expires_at);
       return row;
     }
     function render() {

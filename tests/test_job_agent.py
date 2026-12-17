@@ -6,10 +6,12 @@ import tempfile
 import threading
 import unittest
 from contextlib import closing
+from datetime import date
 from pathlib import Path
 from urllib.request import Request, urlopen
 
 from job_agent.config import Preferences
+from job_agent.digest import write_digest
 from job_agent.matching import match_jobs
 from job_agent.sources import Job, parse_arbeitnow, parse_jobicy, parse_rss_feed
 from job_agent.storage import get_jobs, open_database, store_new_matches, update_job_tracking
@@ -119,7 +121,7 @@ class SourceAndStorageTests(unittest.TestCase):
                         "companyName": "Example",
                         "jobGeo": "Europe",
                         "url": "https://jobicy.com/jobs/123",
-                        "jobDescription": "<p>Build APIs.</p>",
+                        "jobDescription": "<p>Build APIs. Apply by 28 Dec 2026.</p>",
                         "jobType": ["Full-Time"],
                         "jobIndustry": ["Software Engineering"],
                         "salaryMin": 50000,
@@ -137,7 +139,8 @@ class SourceAndStorageTests(unittest.TestCase):
         self.assertTrue(jobs[0].remote)
         self.assertEqual(jobs[0].eligibility, "Europe")
         self.assertEqual(jobs[0].salary, "EUR 50000-70000 yearly")
-        self.assertEqual(jobs[0].application_end_date, "2026-12-30")
+        self.assertEqual(jobs[0].application_end_date, "2026-12-28")
+        self.assertEqual(jobs[0].listing_expires_at, "2026-12-30")
 
     def test_database_deduplicates_listing_urls(self) -> None:
         job = Job(
@@ -170,6 +173,7 @@ class SourceAndStorageTests(unittest.TestCase):
                 self.assertEqual(stored["notes"], "Follow up next week")
                 self.assertEqual(stored["tags"], ["Python", "QA"])
                 self.assertEqual(stored["application_end_date"], "2026-12-31")
+                self.assertEqual(stored["listing_expires_at"], "")
 
     def test_migrates_legacy_database(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
@@ -182,9 +186,35 @@ class SourceAndStorageTests(unittest.TestCase):
                     location TEXT NOT NULL, description TEXT NOT NULL, source TEXT NOT NULL,
                     posted_at TEXT NOT NULL, score INTEGER NOT NULL,
                     matched_roles TEXT NOT NULL, explanation TEXT NOT NULL,
-                    first_seen_at TEXT NOT NULL
+                    first_seen_at TEXT NOT NULL, eligibility TEXT NOT NULL DEFAULT '',
+                    job_type TEXT NOT NULL DEFAULT '', salary TEXT NOT NULL DEFAULT '',
+                    tags TEXT NOT NULL DEFAULT '[]',
+                    application_end_date TEXT NOT NULL DEFAULT '',
+                    status TEXT NOT NULL DEFAULT 'New', notes TEXT NOT NULL DEFAULT ''
                 )
                 """
+            )
+            connection.execute(
+                """
+                INSERT INTO jobs (
+                    url, title, company, location, description, source, posted_at,
+                    score, matched_roles, explanation, first_seen_at, application_end_date
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    "https://jobicy.com/jobs/old",
+                    "Engineer",
+                    "Example",
+                    "Europe",
+                    "",
+                    "Jobicy",
+                    "",
+                    70,
+                    "Software engineer",
+                    "matched",
+                    "2026-12-17T08:00:00+00:00",
+                    "2026-12-30",
+                ),
             )
             connection.commit()
             connection.close()
@@ -194,8 +224,29 @@ class SourceAndStorageTests(unittest.TestCase):
                     row[1] for row in migrated.execute("PRAGMA table_info(jobs)").fetchall()
                 }
                 self.assertIn("application_end_date", columns)
+                self.assertIn("listing_expires_at", columns)
                 self.assertIn("status", columns)
                 self.assertIn("notes", columns)
+                stored = get_jobs(migrated)[0]
+                self.assertEqual(stored["application_end_date"], "")
+                self.assertEqual(stored["listing_expires_at"], "2026-12-30")
+
+    def test_digest_keeps_matches_when_rerun_with_no_new_jobs(self) -> None:
+        job = Job(
+            "Backend Developer",
+            "Example",
+            "Oulu, Finland",
+            "https://example.test/jobs/digest",
+            "",
+            "test",
+        )
+        match = match_jobs(
+            [job], Preferences(("Backend developer",), "Oulu, Finland", "Any")
+        )[0]
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            path = write_digest([match], Path(temporary_directory), date(2026, 12, 17))
+            write_digest([], Path(temporary_directory), date(2026, 12, 17))
+            self.assertIn("Backend Developer", path.read_text(encoding="utf-8"))
 
     def test_dashboard_api_lists_jobs_and_saves_application_status(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:

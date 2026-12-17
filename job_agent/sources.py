@@ -34,6 +34,7 @@ class Job:
     salary: str = ""
     tags: tuple[str, ...] = ()
     application_end_date: str = ""
+    listing_expires_at: str = ""
 
 
 class SourceError(Exception):
@@ -365,9 +366,10 @@ def parse_jobicy(payload: Any) -> list[Job]:
                 salary=salary,
                 tags=_values(item.get("jobIndustry")),
                 application_end_date=_application_end_date(
-                    item.get("expiryDate"),
+                    item.get("applicationDeadline"),
                     description,
                 ),
+                listing_expires_at=_normalize_date(_string(item.get("expiryDate"))),
             )
         )
     return jobs

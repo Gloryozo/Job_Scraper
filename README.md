@@ -8,7 +8,7 @@ A local-first job search tool that checks public job feeds, filters listings aga
 - Read the public Arbeitnow and Jobicy APIs, employer Greenhouse and Lever boards, and RSS/Atom feeds.
 - De-duplicate listings between daily runs and keep a local SQLite history.
 - View jobs in a local browser dashboard and update application status and notes.
-- Extract published salary, eligibility, job type, tags, and application end date where a source provides them. Missing details are shown as **Not specified**; end dates are detected from source fields or clear deadline text.
+- Extract published salary, eligibility, job type, tags, application end dates, and listing expiry dates where a source provides them. Missing details are shown as **Not specified**; application deadlines are detected from explicit source fields or clear deadline text.
 - Save a dated Markdown digest for new matches.
 - Run manually or schedule a daily fetch on Windows or with your operating system's scheduler.
 
@@ -100,9 +100,10 @@ The dashboard also links to [LinkedIn Jobs](https://www.linkedin.com/jobs/), [Jo
 | Link | Opens the original listing |
 | Status | Your tracking status: New, Interested, Applied, Interview, Offer, Rejected, or Archived |
 | Notes | Your private notes for the application |
-| Application End Date | Published deadline, when available |
+| Application End Date | Explicit application deadline, when available |
+| Listing Expiry | Source-reported date the listing may expire; it is not necessarily the application deadline |
 
-Change a status or notes in the table and select **Save**. Those values stay in the local database and are preserved when a listing is refreshed. Deadline extraction uses source metadata or clear date text; verify deadlines on the original listing.
+Change a status or notes in the table and select **Save**. Those values stay in the local database and are preserved when a listing is refreshed. Verify deadlines and listing expiry dates on the original listing.
 
 ## Daily runs and data
 

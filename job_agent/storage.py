@@ -40,6 +40,7 @@ def open_database(path: Path) -> sqlite3.Connection:
             salary TEXT NOT NULL DEFAULT '',
             tags TEXT NOT NULL DEFAULT '[]',
             application_end_date TEXT NOT NULL DEFAULT '',
+            listing_expires_at TEXT NOT NULL DEFAULT '',
             status TEXT NOT NULL DEFAULT 'New',
             notes TEXT NOT NULL DEFAULT ''
         )
@@ -54,12 +55,22 @@ def open_database(path: Path) -> sqlite3.Connection:
         "salary": "TEXT NOT NULL DEFAULT ''",
         "tags": "TEXT NOT NULL DEFAULT '[]'",
         "application_end_date": "TEXT NOT NULL DEFAULT ''",
+        "listing_expires_at": "TEXT NOT NULL DEFAULT ''",
         "status": "TEXT NOT NULL DEFAULT 'New'",
         "notes": "TEXT NOT NULL DEFAULT ''",
     }
     for column, definition in new_columns.items():
         if column not in existing_columns:
             connection.execute(f"ALTER TABLE jobs ADD COLUMN {column} {definition}")
+    connection.execute(
+        """
+        UPDATE jobs
+        SET listing_expires_at = application_end_date, application_end_date = ''
+        WHERE source = 'Jobicy'
+          AND listing_expires_at = ''
+          AND application_end_date <> ''
+        """
+    )
     return connection
 
 
@@ -78,8 +89,8 @@ def store_new_matches(connection: sqlite3.Connection, matches: list[Match]) -> l
                 INSERT INTO jobs (
                     url, title, company, location, description, source, posted_at,
                     score, matched_roles, explanation, first_seen_at, eligibility,
-                    job_type, salary, tags, application_end_date
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    job_type, salary, tags, application_end_date, listing_expires_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(url) DO UPDATE SET
                     title = excluded.title,
                     company = excluded.company,
@@ -94,7 +105,8 @@ def store_new_matches(connection: sqlite3.Connection, matches: list[Match]) -> l
                     job_type = excluded.job_type,
                     salary = excluded.salary,
                     tags = excluded.tags,
-                    application_end_date = excluded.application_end_date
+                    application_end_date = excluded.application_end_date,
+                    listing_expires_at = excluded.listing_expires_at
                 """,
                 (
                     job.url,
@@ -113,6 +125,7 @@ def store_new_matches(connection: sqlite3.Connection, matches: list[Match]) -> l
                     job.salary,
                     json.dumps(job.tags, ensure_ascii=False),
                     job.application_end_date,
+                    job.listing_expires_at,
                 ),
             )
             if existing is None:
@@ -124,7 +137,9 @@ def get_jobs(connection: sqlite3.Connection) -> list[dict[str, object]]:
     rows = connection.execute(
         """
         SELECT url, title, company, location, source, posted_at, first_seen_at,
-               eligibility, job_type, salary, tags, application_end_date, status, notes
+               eligibility, job_type, salary, tags, application_end_date,
+               listing_expires_at, status, notes
+               , listing_expires_at
         FROM jobs
         ORDER BY first_seen_at DESC, title COLLATE NOCASE
         """
@@ -145,8 +160,9 @@ def get_jobs(connection: sqlite3.Connection) -> list[dict[str, object]]:
                 "salary": row[9],
                 "tags": json.loads(row[10]),
                 "application_end_date": row[11],
-                "status": row[12],
-                "notes": row[13],
+                "listing_expires_at": row[12],
+                "status": row[13],
+                "notes": row[14],
             }
         )
     return jobs
