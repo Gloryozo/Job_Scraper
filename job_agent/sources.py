@@ -16,6 +16,7 @@ from .config import Sources
 TIMEOUT_SECONDS = 20
 USER_AGENT = "JobScraper/0.1 (public job listing reader)"
 ARBEITNOW_URL = "https://www.arbeitnow.com/api/job-board-api"
+JOBICY_URL = "https://jobicy.com/api/jobs"
 
 
 @dataclass(frozen=True)
@@ -325,6 +326,53 @@ def _parse_lever(payload: Any, site: str) -> list[Job]:
     return jobs
 
 
+def parse_jobicy(payload: Any) -> list[Job]:
+    if not isinstance(payload, dict) or not isinstance(payload.get("jobs"), list):
+        raise SourceError("Jobicy returned an unexpected response format.")
+    jobs = []
+    for item in payload["jobs"]:
+        if not isinstance(item, dict):
+            continue
+        title = _string(item.get("jobTitle"))
+        url = _string(item.get("url"))
+        if not title or not url:
+            continue
+        description = clean_html(item.get("jobDescription") or item.get("jobExcerpt"))
+        salary_min = _scalar(item.get("salaryMin"))
+        salary_max = _scalar(item.get("salaryMax"))
+        salary_range = "-".join(value for value in (salary_min, salary_max) if value)
+        salary = " ".join(
+            part
+            for part in (
+                _string(item.get("salaryCurrency")),
+                salary_range,
+                _string(item.get("salaryPeriod")),
+            )
+            if part
+        )
+        jobs.append(
+            Job(
+                title=title,
+                company=_string(item.get("companyName")) or "Unknown company",
+                location=_string(item.get("jobGeo")),
+                url=url,
+                description=description,
+                source="Jobicy",
+                posted_at=_string(item.get("pubDate")),
+                remote=True,
+                eligibility=_string(item.get("jobGeo")),
+                job_type=", ".join(_values(item.get("jobType"))),
+                salary=salary,
+                tags=_values(item.get("jobIndustry")),
+                application_end_date=_application_end_date(
+                    item.get("expiryDate"),
+                    description,
+                ),
+            )
+        )
+    return jobs
+
+
 def parse_rss_feed(payload: str, feed_url: str) -> list[Job]:
     try:
         root = ElementTree.fromstring(payload)
@@ -457,6 +505,19 @@ def fetch_configured_sources(sources: Sources) -> tuple[list[Job], list[str], in
             successful_sources += 1
         except SourceError as exc:
             errors.append(f"RSS feed: {exc}")
+
+    if sources.jobicy:
+        params = {"count": "100"}
+        if sources.jobicy_geo:
+            params["geo"] = ",".join(sources.jobicy_geo)
+        if sources.jobicy_tags:
+            params["tag"] = ",".join(sources.jobicy_tags)
+        url = f"{JOBICY_URL}?{urllib.parse.urlencode(params)}"
+        try:
+            jobs.extend(parse_jobicy(_request_json(url)))
+            successful_sources += 1
+        except SourceError as exc:
+            errors.append(f"Jobicy: {exc}")
 
     if successful_sources == 0:
         detail = "; ".join(errors) or "No sources were configured."

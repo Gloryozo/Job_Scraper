@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,9 @@ class Sources:
     greenhouse_boards: tuple[str, ...]
     lever_sites: tuple[str, ...]
     rss_feeds: tuple[str, ...]
+    jobicy: bool
+    jobicy_geo: tuple[str, ...]
+    jobicy_tags: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -63,22 +67,43 @@ def load_config(path: Path) -> AppConfig:
     greenhouse_boards = sources.get("greenhouse_boards", [])
     lever_sites = sources.get("lever_sites", [])
     rss_feeds = sources.get("rss_feeds", [])
+    jobicy = sources.get("jobicy", True)
+    jobicy_geo = sources.get("jobicy_geo", [])
+    jobicy_tags = sources.get("jobicy_tags", [])
     if not isinstance(arbeitnow, bool):
         raise ValueError("'sources.arbeitnow' must be true or false.")
+    if not isinstance(jobicy, bool):
+        raise ValueError("'sources.jobicy' must be true or false.")
     for key, entries in (
         ("sources.greenhouse_boards", greenhouse_boards),
         ("sources.lever_sites", lever_sites),
         ("sources.rss_feeds", rss_feeds),
+        ("sources.jobicy_geo", jobicy_geo),
+        ("sources.jobicy_tags", jobicy_tags),
     ):
         if not isinstance(entries, list) or not all(
             isinstance(entry, str) and entry.strip() for entry in entries
         ):
             raise ValueError(f"'{key}' must be a list of non-empty strings.")
+    if any(not re.fullmatch(r"[a-z0-9-]+", geo.casefold()) for geo in jobicy_geo):
+        raise ValueError("'sources.jobicy_geo' entries must be lowercase location slugs.")
+    if any(len(tag.strip()) < 2 or "," in tag for tag in jobicy_tags):
+        raise ValueError(
+            "'sources.jobicy_tags' entries must contain at least two characters and no commas."
+        )
+    if len(",".join(tag.strip() for tag in jobicy_tags)) > 140:
+        raise ValueError("'sources.jobicy_tags' must total 140 characters or fewer.")
     for feed in rss_feeds:
         parsed_url = urlparse(feed)
         if parsed_url.scheme not in {"http", "https"} or not parsed_url.netloc:
             raise ValueError("Every 'sources.rss_feeds' entry must be an HTTP(S) URL.")
-    if not arbeitnow and not greenhouse_boards and not lever_sites and not rss_feeds:
+    if (
+        not arbeitnow
+        and not greenhouse_boards
+        and not lever_sites
+        and not rss_feeds
+        and not jobicy
+    ):
         raise ValueError("Enable at least one source in 'sources'.")
 
     return AppConfig(
@@ -92,5 +117,8 @@ def load_config(path: Path) -> AppConfig:
             greenhouse_boards=tuple(board.strip() for board in greenhouse_boards),
             lever_sites=tuple(site.strip() for site in lever_sites),
             rss_feeds=tuple(feed.strip() for feed in rss_feeds),
+            jobicy=jobicy,
+            jobicy_geo=tuple(geo.casefold() for geo in jobicy_geo),
+            jobicy_tags=tuple(tag.strip() for tag in jobicy_tags),
         ),
     )

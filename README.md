@@ -5,7 +5,7 @@ A local-first job search tool that checks public job feeds, filters listings aga
 ## Features
 
 - Search job titles and locations you choose; remote, hybrid, on-site, or any work mode.
-- Read the public Arbeitnow feed, employer Greenhouse and Lever boards, and RSS/Atom feeds.
+- Read the public Arbeitnow and Jobicy APIs, employer Greenhouse and Lever boards, and RSS/Atom feeds.
 - De-duplicate listings between daily runs and keep a local SQLite history.
 - View jobs in a local browser dashboard and update application status and notes.
 - Extract published salary, eligibility, job type, tags, and application end date where a source provides them. Missing details are shown as **Not specified**; end dates are detected from source fields or clear deadline text.
@@ -57,7 +57,10 @@ Edit these fields in `config.json`:
     "arbeitnow": true,
     "greenhouse_boards": ["employer-board-name"],
     "lever_sites": ["employer-site-name"],
-    "rss_feeds": ["https://example.com/jobs/feed.xml"]
+    "rss_feeds": ["https://example.com/jobs/feed.xml"],
+    "jobicy": true,
+    "jobicy_geo": ["finland"],
+    "jobicy_tags": ["software engineer", "backend"]
   }
 }
 ```
@@ -67,11 +70,14 @@ Edit these fields in `config.json`:
 ### Sources
 
 - **Arbeitnow:** enabled by default; public job-board API, no key required.
+- **Jobicy:** enabled by default; public remote-jobs API, no key required. It returns listings from the last 7 days and supports location filtering.
 - **Greenhouse:** add public board identifiers to `greenhouse_boards`.
 - **Lever:** add public site identifiers to `lever_sites`.
 - **RSS/Atom:** add public feed URLs to `rss_feeds`.
 
 Employer identifiers are the board/site names used by those services. Each feed can fail independently; failures are reported. A run exits with an error if all configured sources fail. Some job details are not published consistently, so the dashboard leaves unavailable values unspecified.
+
+Set `jobicy_geo` to Jobicy location slugs to filter its remote jobs for your country or region, for example `"jobicy_geo": ["finland"]`. Leave it empty to search the API's general feed. Optionally set `jobicy_tags` to search terms that match your roles, for example `["software engineer", "backend", "qa"]`; Jobicy allows up to 140 characters total. Jobicy asks integrations to credit Jobicy and link each listing to its Jobicy URL; the dashboard does both.
 
 ### Popular sites that open manually
 

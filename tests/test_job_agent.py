@@ -11,7 +11,7 @@ from urllib.request import Request, urlopen
 
 from job_agent.config import Preferences
 from job_agent.matching import match_jobs
-from job_agent.sources import Job, parse_arbeitnow, parse_rss_feed
+from job_agent.sources import Job, parse_arbeitnow, parse_jobicy, parse_rss_feed
 from job_agent.storage import get_jobs, open_database, store_new_matches, update_job_tracking
 from job_agent.ui import create_server
 
@@ -109,6 +109,35 @@ class SourceAndStorageTests(unittest.TestCase):
         self.assertEqual(len(jobs), 1)
         self.assertEqual(jobs[0].url, "https://example.test/jobs/qa")
         self.assertEqual(jobs[0].location, "Oulu, Finland")
+
+    def test_parses_jobicy_remote_jobs_with_source_details(self) -> None:
+        jobs = parse_jobicy(
+            {
+                "jobs": [
+                    {
+                        "jobTitle": "Backend Software Engineer",
+                        "companyName": "Example",
+                        "jobGeo": "Europe",
+                        "url": "https://jobicy.com/jobs/123",
+                        "jobDescription": "<p>Build APIs.</p>",
+                        "jobType": ["Full-Time"],
+                        "jobIndustry": ["Software Engineering"],
+                        "salaryMin": 50000,
+                        "salaryMax": 70000,
+                        "salaryCurrency": "EUR",
+                        "salaryPeriod": "yearly",
+                        "pubDate": "2026-12-16T10:00:00+00:00",
+                        "expiryDate": "2026-12-30",
+                    }
+                ]
+            }
+        )
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0].source, "Jobicy")
+        self.assertTrue(jobs[0].remote)
+        self.assertEqual(jobs[0].eligibility, "Europe")
+        self.assertEqual(jobs[0].salary, "EUR 50000-70000 yearly")
+        self.assertEqual(jobs[0].application_end_date, "2026-12-30")
 
     def test_database_deduplicates_listing_urls(self) -> None:
         job = Job(

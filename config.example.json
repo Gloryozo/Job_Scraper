@@ -11,6 +11,9 @@
     "arbeitnow": true,
     "greenhouse_boards": [],
     "lever_sites": [],
-    "rss_feeds": []
+    "rss_feeds": [],
+    "jobicy": true,
+    "jobicy_geo": [],
+    "jobicy_tags": []
   }
 }
