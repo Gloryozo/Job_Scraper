@@ -73,6 +73,10 @@ Edit these fields in `config.json`:
 
 Employer identifiers are the board/site names used by those services. Each feed can fail independently; failures are reported. A run exits with an error if all configured sources fail. Some job details are not published consistently, so the dashboard leaves unavailable values unspecified.
 
+### Popular sites that open manually
+
+The dashboard also links to [LinkedIn Jobs](https://www.linkedin.com/jobs/), [Jobly](https://www.jobly.fi/tyopaikat), and [Duunitori](https://duunitori.fi/tyopaikat) so you can search them directly. These links do not import listings. LinkedIn prohibits automated access without permission, Duunitori disallows general crawlers in its `robots.txt`, and Jobly's public job pages were inaccessible to this app, so the scraper does not attempt to collect their listings.
+
 ## Dashboard columns
 
 | Column | Meaning |

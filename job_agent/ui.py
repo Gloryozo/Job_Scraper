@@ -31,6 +31,12 @@ PAGE = """<!doctype html>
     .toolbar input { min-width: min(360px, 100%); flex: 1; }
     button { cursor: pointer; background: #1d5ca8; border-color: #1d5ca8; color: white; }
     button:disabled { opacity: .6; cursor: wait; }
+    .external-sites { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 0 0 18px; padding: 14px 16px; border: 1px solid #dce3ee; border-radius: 9px; background: white; }
+    .external-sites h2 { margin: 0 0 3px; font-size: 1rem; }
+    .external-sites p { margin: 0; color: #65748a; font-size: .86rem; }
+    .site-links { display: flex; flex-wrap: wrap; gap: 10px; }
+    .site-links a { display: inline-block; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 7px; color: #165ba7; font-weight: 600; text-decoration: none; }
+    .site-links a:hover { background: #f0f6ff; }
     #count { color: #52627a; font-size: .94rem; }
     #error { color: #a32020; margin: 12px 0; }
     .table-wrap { overflow: auto; border: 1px solid #dce3ee; border-radius: 9px; background: white; }
@@ -68,6 +74,17 @@ PAGE = """<!doctype html>
       <button id="refresh" type="button">Refresh</button>
       <span id="count" aria-live="polite"></span>
     </div>
+    <section class="external-sites" aria-label="External job boards">
+      <div>
+        <h2>Search popular job sites</h2>
+        <p>Open a site to search manually; these listings are not imported into the dashboard.</p>
+      </div>
+      <nav class="site-links" aria-label="Popular job sites">
+        <a href="https://www.linkedin.com/jobs/" target="_blank" rel="noopener noreferrer">LinkedIn Jobs</a>
+        <a href="https://www.jobly.fi/tyopaikat" target="_blank" rel="noopener noreferrer">Jobly</a>
+        <a href="https://duunitori.fi/tyopaikat" target="_blank" rel="noopener noreferrer">Duunitori</a>
+      </nav>
+    </section>
     <div id="error" role="alert"></div>
     <div class="table-wrap">
       <table>

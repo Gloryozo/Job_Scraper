@@ -193,7 +193,12 @@ class SourceAndStorageTests(unittest.TestCase):
                 with urlopen(f"{base_url}/api/jobs") as response:
                     listing = json.loads(response.read().decode("utf-8"))
                 self.assertEqual(listing["jobs"][0]["title"], "Backend Developer")
-                self.assertIn("Application End Date", urlopen(base_url).read().decode("utf-8"))
+                with urlopen(base_url) as response:
+                    dashboard = response.read().decode("utf-8")
+                self.assertIn("Application End Date", dashboard)
+                self.assertIn("https://www.linkedin.com/jobs/", dashboard)
+                self.assertIn("https://www.jobly.fi/tyopaikat", dashboard)
+                self.assertIn("https://duunitori.fi/tyopaikat", dashboard)
 
                 payload = json.dumps(
                     {
