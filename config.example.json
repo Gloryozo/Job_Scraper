@@ -1,0 +1,16 @@
+{
+  "preferences": {
+    "job_titles": [
+      "Software engineer",
+      "Backend developer"
+    ],
+    "location": "Your city, country",
+    "work_mode": "Any"
+  },
+  "sources": {
+    "arbeitnow": true,
+    "greenhouse_boards": [],
+    "lever_sites": [],
+    "rss_feeds": []
+  }
+}
